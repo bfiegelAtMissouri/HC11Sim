@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>HC11Sim.Core</RootNamespace>
+  </PropertyGroup>
+
+  <!-- The license texts, shown on the Help tab ("Licenses"), so every copy of the app carries them. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\LICENSE" LogicalName="HC11Sim.LICENSE.txt" />
+    <EmbeddedResource Include="..\..\THIRD-PARTY-NOTICES.txt" LogicalName="HC11Sim.THIRD-PARTY-NOTICES.txt" />
+  </ItemGroup>
+
+</Project>

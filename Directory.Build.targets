@@ -1,0 +1,31 @@
+<Project>
+  <!--
+    Test gate for releases: publishing HC11Sim.Desktop, HC11Sim.Android, or HC11Sim.Browser (from Visual Studio's
+    Publish button or "dotnet publish") first runs the whole test suite in tests/HC11Sim.Tests, including the
+    comparisons with Wookie. If any test fails, the publish stops with an error and nothing is published.
+
+    To publish without the tests (for example, to try a build on a phone), set the property RunTestsBeforePublish to
+    false: "dotnet publish ... -p:RunTestsBeforePublish=false", or add
+    <RunTestsBeforePublish>false</RunTestsBeforePublish> to the publish profile while you try it.
+  -->
+  <PropertyGroup>
+    <RunTestsBeforePublish Condition="'$(RunTestsBeforePublish)' == ''">true</RunTestsBeforePublish>
+    <HC11SimTestProject>$(MSBuildThisFileDirectory)tests/HC11Sim.Tests/HC11Sim.Tests.csproj</HC11SimTestProject>
+  </PropertyGroup>
+
+  <Target Name="RunTestsBeforePublish"
+          BeforeTargets="PrepareForPublish"
+          Condition="'$(RunTestsBeforePublish)' == 'true' and ('$(MSBuildProjectName)' == 'HC11Sim.Desktop' or '$(MSBuildProjectName)' == 'HC11Sim.Android' or '$(MSBuildProjectName)' == 'HC11Sim.Browser')">
+    <Message Importance="high" Text="HC11Sim: running the test suite before publishing (about a minute)..." />
+    <!-- The tests run in a separate "dotnet test" and build in Debug, apart from the Release build being published. -->
+    <Exec Command="dotnet test --project &quot;$(HC11SimTestProject)&quot; -c Debug"
+          WorkingDirectory="$(MSBuildThisFileDirectory)"
+          IgnoreExitCode="true"
+          ConsoleToMSBuild="true">
+      <Output TaskParameter="ExitCode" PropertyName="HC11SimTestExitCode" />
+    </Exec>
+    <Error Condition="'$(HC11SimTestExitCode)' != '0'"
+           Text="HC11Sim tests failed, so nothing was published. Open Test Explorer (Test > Test Explorer) and run all tests to see which ones failed and why. (To publish anyway, set RunTestsBeforePublish to false; see Directory.Build.targets.)" />
+    <Message Importance="high" Text="HC11Sim: all tests passed." />
+  </Target>
+</Project>

@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Android app (APK). Builds on a computer with the .NET Android workload (Visual Studio: the ".NET Multi-platform
+    App UI development" workload, or: dotnet workload install android). The target follows the installed .NET SDK
+    (net8.0-android, net9.0-android, net10.0-android, ...). See the README, "Android app".
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>23</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>HC11Sim.Android</RootNamespace>
+    <AssemblyName>HC11Sim</AssemblyName>
+    <ApplicationTitle>HC11Sim</ApplicationTitle>
+    <ApplicationId>app.hc11sim</ApplicationId>
+    <!-- Android's version code must be a whole number that grows with each build: YYDDDHHMM (year, day of the year,
+         hour, minute of the build). The version name is the build date and time, as in the other versions. -->
+    <ApplicationVersion>$([System.DateTime]::Now.ToString('yy'))$([System.DateTime]::Now.DayOfYear.ToString('000'))$([System.DateTime]::Now.ToString('HHmm'))</ApplicationVersion>
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Android" Version="$(AvaloniaVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HC11Sim.App\HC11Sim.App.csproj" />
+  </ItemGroup>
+
+</Project>

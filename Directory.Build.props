@@ -1,0 +1,16 @@
+<Project>
+  <PropertyGroup>
+    <!-- Build version from the date and time of the build (the build computer's local time), set automatically.
+         Version (in file properties): YYYY.MMDD.HHMM, for example 2026.1025.1047.
+         Shown in the window title as YYYY-MM-DD HH:MM, for example 2026-10-25 10:47. -->
+    <Version>$([System.DateTime]::Now.ToString('yyyy.MMdd.HHmm'))</Version>
+    <InformationalVersion>$([System.DateTime]::Now.ToString('yyyy-MM-dd HH:mm'))</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- Release builds carry no .pdb debug files, so a published folder holds only what users run. -->
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <AvaloniaVersion>12.1.4</AvaloniaVersion>
+    <MvvmToolkitVersion>8.4.2</MvvmToolkitVersion>
+    <!-- The Source editor (line numbers, syntax coloring); MIT license. -->
+    <AvaloniaEditVersion>12.0.0</AvaloniaEditVersion>
+  </PropertyGroup>
+</Project>

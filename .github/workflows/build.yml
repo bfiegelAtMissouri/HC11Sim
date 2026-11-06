@@ -1,0 +1,193 @@
+# HC11Sim build pipeline (GitHub Actions).
+#
+# Every push, and every press of "Run workflow" on the Actions tab:
+#   1. runs the whole test suite (stops here if any test fails, and nothing is released);
+#   2. on main (or "Run workflow"), builds the Windows program, the Mac app, the Android app, and the browser version
+#      (a static website); a push to any other branch only runs the tests, to save Actions minutes;
+#   3. on main, publishes them as a GitHub release named for the build date and time, on the Releases page, and puts
+#      the browser version on GitHub Pages when the repository variable HC11SIM_GITHUB_PAGES is true (RELEASING.md).
+# Nothing has to be installed or compiled on your own computer. See RELEASING.md.
+
+name: HC11Sim
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write          # to create the release
+
+env:
+  TZ: America/Chicago      # the build version is the build's date and time, US Central time
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  AVALONIA_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          lfs: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Run all tests
+        run: dotnet test --project tests/HC11Sim.Tests
+
+  desktop:
+    name: Windows and Mac
+    needs: test
+    if: ${{ github.ref_name == 'main' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          lfs: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Get rcodesign (signs the Mac app ad hoc)
+        run: |
+          curl -sSL -o "$RUNNER_TEMP/rcodesign.tar.gz" \
+            "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/apple-codesign-0.29.0-x86_64-unknown-linux-musl.tar.gz"
+          tar -xzf "$RUNNER_TEMP/rcodesign.tar.gz" -C "$RUNNER_TEMP"
+          echo "RCODESIGN=$(find "$RUNNER_TEMP" -name rcodesign -type f | head -1)" >> "$GITHUB_ENV"
+      - name: Build the Windows program
+        run: dotnet publish src/HC11Sim.Desktop -p:PublishProfile=Windows-x86 -p:RunTestsBeforePublish=false
+      - name: Build the Mac app
+        run: dotnet publish src/HC11Sim.Desktop -p:PublishProfile=Mac-AppleSilicon-arm64 -p:RunTestsBeforePublish=false -p:RcodesignCommand="$RCODESIGN"
+      - name: Collect the files
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          cp publish/win-x86/HC11Sim.exe "$RUNNER_TEMP/out/HC11Sim-Windows.exe"
+          cp publish/osx-arm64/HC11Sim-mac.zip "$RUNNER_TEMP/out/HC11Sim-Mac.zip"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: desktop
+          path: ${{ runner.temp }}/out/*
+          retention-days: 1     # only the release job needs these; the release keeps its own copies
+
+  android:
+    name: Android
+    needs: test
+    if: ${{ github.ref_name == 'main' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          lfs: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: microsoft
+          java-version: "21"
+      - name: Install the .NET Android tools
+        run: dotnet workload install android
+      - name: Install the Android SDK parts the app needs
+        run: dotnet build src/HC11Sim.Android -t:InstallAndroidDependencies -p:AcceptAndroidSDKLicenses=True -p:AndroidSdkDirectory="$ANDROID_SDK_ROOT"
+      - name: Unpack the signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.HC11SIM_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.HC11SIM_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::The Android signing secrets HC11SIM_KEYSTORE_BASE64 and HC11SIM_KEYSTORE_PASSWORD are not set (see RELEASING.md, one-time setup). The Windows and Mac files are still released."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > hc11sim-release.keystore
+      - name: Build the Android app
+        env:
+          HC11SIM_KEYSTORE_PASSWORD: ${{ secrets.HC11SIM_KEYSTORE_PASSWORD }}
+        run: |
+          set -o pipefail
+          dotnet publish src/HC11Sim.Android -p:PublishProfile=Android-apk -p:RunTestsBeforePublish=false \
+            -p:AndroidSdkDirectory="$ANDROID_SDK_ROOT" 2>&1 | tee "$RUNNER_TEMP/android.log"
+      - name: Show the Android build errors
+        if: failure()
+        run: |
+          grep -E ": error |error [A-Z]+[0-9]+" "$RUNNER_TEMP/android.log" | sort -u | head -20 | sed 's/^/::error::/' || true
+      - name: Collect the file
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          cp "$(find publish/android -name '*-Signed.apk' | head -1)" "$RUNNER_TEMP/out/HC11Sim-Android.apk"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: android
+          path: ${{ runner.temp }}/out/*
+          retention-days: 1
+
+  browser:
+    name: Browser
+    needs: test
+    if: ${{ github.ref_name == 'main' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          lfs: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Install the .NET WebAssembly tools
+        run: dotnet workload install wasm-tools
+      - name: Build the browser version
+        run: dotnet publish src/HC11Sim.Browser -c Release -o out/browser -p:RunTestsBeforePublish=false
+      - name: Collect the file
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          (cd out/browser/wwwroot && zip -qr "$RUNNER_TEMP/out/HC11Sim-Browser.zip" .)
+      - uses: actions/upload-artifact@v6
+        with:
+          name: browser
+          path: ${{ runner.temp }}/out/*
+          retention-days: 1
+      # GitHub Pages: set the repository variable HC11SIM_GITHUB_PAGES to true and choose "GitHub Actions" as the
+      # Pages source (RELEASING.md).
+      - uses: actions/upload-pages-artifact@v4
+        if: ${{ github.ref_name == 'main' && vars.HC11SIM_GITHUB_PAGES == 'true' }}
+        with:
+          path: out/browser/wwwroot
+          retention-days: 1
+
+  pages:
+    name: GitHub Pages
+    needs: browser
+    if: ${{ github.ref_name == 'main' && vars.HC11SIM_GITHUB_PAGES == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  release:
+    name: Release
+    needs: [desktop, android, browser]
+    # Releases come only from main; a run on another branch only builds and tests.
+    if: ${{ !cancelled() && needs.desktop.result == 'success' && github.ref_name == 'main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          path: files
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          stamp=$(date +"%Y-%m-%d %H:%M")
+          tag="hc11sim-$(date +%Y%m%d-%H%M)"
+          notes="HC11Sim built $stamp (Central time) from commit ${GITHUB_SHA::7} on ${GITHUB_REF_NAME}. All tests passed."
+          if [ ! -f files/HC11Sim-Android.apk ]; then notes="$notes The Android app did not build this time; see the Android job in the run's log."; fi
+          if [ -f files/HC11Sim-Browser.zip ]; then notes="$notes HC11Sim-Browser.zip is the browser version: a static website for any web server."; fi
+          gh release create "$tag" files/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "HC11Sim $stamp" --notes "$notes"

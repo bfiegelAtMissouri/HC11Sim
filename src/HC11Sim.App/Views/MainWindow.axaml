@@ -1,0 +1,10 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:HC11Sim.App.ViewModels"
+        xmlns:views="using:HC11Sim.App.Views"
+        x:Class="HC11Sim.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="{Binding WindowTitle}"
+        Width="1360" Height="860" MinWidth="900" MinHeight="600">
+  <views:MainView />
+</Window>
