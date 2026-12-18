@@ -347,14 +347,20 @@ public sealed partial class MainViewModel : ObservableObject
 
     // ---- behavior: Wookie or the Motorola specification
 
+    /// <summary>
+    /// Whether the Settings page shows the Behavior choice. Hidden: HC11Sim always follows the Motorola manual, and a
+    /// saved Behavior setting is ignored. Set to true to offer Wookie behavior again.
+    /// </summary>
+    public bool BehaviorChoiceVisible => false;
+
     /// <summary>The choices for <see cref="BehaviorIndex"/>, in the order of <see cref="Behavior"/>.</summary>
     public string[] Behaviors { get; } = ["Wookie behavior", "Motorola spec"];
 
     /// <summary>
-    /// 0 (default): give the same results as Wookie 2.3.6, including where Wookie disagrees with the Motorola manual.
-    /// 1: follow the Motorola reference manual. WookieQuirks.md lists the differences.
+    /// 0: give the same results as Wookie 2.3.6, including where Wookie disagrees with the Motorola manual.
+    /// 1 (default): follow the Motorola reference manual. WookieQuirks.md lists the differences.
     /// </summary>
-    [ObservableProperty] private int behaviorIndex;
+    [ObservableProperty] private int behaviorIndex = (int)Behavior.Specification;
 
     partial void OnBehaviorIndexChanged(int value)
     {
@@ -645,8 +651,8 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The text of Help, About.</summary>
     public static string AboutText =>
         $"HC11Sim {AppVersion}\n\n" +
-        "A 68HC11 assembler and simulator that gives the same results as Wookie 2.3.6, or follows the Motorola " +
-        "M68HC11 Reference Manual (the Behavior choice in Settings).\n\n" +
+        "A 68HC11 assembler and simulator compatible with Wookie 2.3.6. Where Wookie disagrees with the Motorola " +
+        "M68HC11 Reference Manual, HC11Sim follows the manual.\n\n" +
         "Which 68HC11: no single part. The instruction set is the M68HC11 CPU's, the same on every 68HC11 part. The " +
         "control registers ($1000-$103F) follow the MC68HC11A8 layout in the M68HC11 Reference Manual (Rev. 6.1). The " +
         "memory map comes from the processor mode, as in Wookie, not from a part. The E clock is 2 MHz.\n\n" +

@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using HC11Sim.Core;
 using HC11Sim.Core.Assembler;
 using HC11Sim.Core.Simulation;
 
@@ -38,7 +39,7 @@ public class WookieGoldenTests
         string differences = File.Exists(differencesPath) ? File.ReadAllText(differencesPath) : "";
         var accepted = Regex.Matches(differences, @"^line (\d+):", RegexOptions.Multiline).Select(m => int.Parse(m.Groups[1].Value)).ToHashSet();
         var acceptedWookieLines = Regex.Matches(differences, @"^Wookie line (\d+):", RegexOptions.Multiline).Select(m => int.Parse(m.Groups[1].Value)).ToHashSet();
-        var result = new Hc11Assembler().Assemble(source);
+        var result = new Hc11Assembler { Behavior = Behavior.Wookie }.Assemble(source);
         var problems = new List<string>();
 
         // Match each Wookie listing line to a source line by its text.
@@ -137,9 +138,9 @@ public class WookieGoldenTests
         string source = File.ReadAllText(Path.Combine(folder, name + ".asm"), Encoding.Latin1);
         var golden = GoldenRun.Parse(File.ReadAllText(Path.Combine(folder, name + ".wookie")));
 
-        var result = new Hc11Assembler().Assemble(source);
+        var result = new Hc11Assembler { Behavior = Behavior.Wookie }.Assemble(source);
         Assert.True(result.Success, $"{name} does not assemble: " + string.Join("; ", result.Messages.Select(m => $"line {m.LineNumber}: {m.Text}")));
-        var sim = new Simulator { Mode = golden.Mode };
+        var sim = new Simulator { Mode = golden.Mode, Behavior = Behavior.Wookie };
         sim.Load(result);
         foreach (var (address, value) in golden.Inputs) sim.Poke(address, value);
         var reason = sim.Run(golden.MaxInstructions);

@@ -203,8 +203,7 @@ Toolbar: New, Open, Recent (the 8 files opened or saved most recently; desktop v
 HC11Sim simulates).
 
 **Settings** holds the choices that are usually set once: the processor mode (Full Memory, Briefcase, Rug Warrior
-Bootstrap, or Rug Warrior Expanded), the Run speed, the behavior (Wookie behavior or Motorola spec), **Strict Motorola
-syntax**, the code text size (Smaller text and Larger text; also F1 and F2), the **Tab width** (2 to 16 spaces; 8, as in Wookie, by default), **Show tabs**, and a button that restores the default panel layout. Escape, Close, or a click outside the
+Bootstrap, or Rug Warrior Expanded), the Run speed, **Strict Motorola syntax**, the code text size (Smaller text and Larger text; also F1 and F2), the **Tab width** (2 to 16 spaces; 8, as in Wookie, by default), **Show tabs**, and a button that restores the default panel layout. Escape, Close, or a click outside the
 page closes it.
 
 **Panels**: the window is columns of panels. The **Program** panel holds the Source, List View, Help, and Check
@@ -262,13 +261,13 @@ On a Mac, Cmd works in place of Ctrl.
 - **Last** (under the List View): after each Step, what the instruction did and why its condition codes came out as
   they did, or why a branch was or was not taken, for example "CMPA: A − M = $7F − $80 = $FF ... signed 127 −
   (−128) = 255, outside −128 to 127. N = 1 (bit 7 of $FF), Z = 0 (the values differ), V = 1 (signed overflow), C = 1
-  (borrow: unsigned, the first value is smaller)." With Wookie behavior, where a flag differs from the Motorola rule
-  (WookieQuirks.md), the explanation says so. It covers the arithmetic, compare, logic, load and store, shift,
+  (borrow: unsigned, the first value is smaller)." With Wookie behavior (see "Wookie behavior and Motorola spec"),
+  where a flag differs from the Motorola rule, the explanation says so. It covers the arithmetic, compare, logic, load and store, shift,
   increment and decrement, multiply and divide, branch, and bit instructions.
 - **Source / List View**: after assembling, the List View shows the listing, highlights the next instruction, and
   shows errors in red. Double-click or double-tap an instruction to set or delete a breakpoint (shown as BKPT); as in Wookie, HC11Sim asks
   Yes or No first. **Cycles** (under the List View) shows each instruction's E-clock cycles after its bytes (`4~`):
-  Wookie's counts with Wookie behavior (WookieQuirks.md, W13), the manual's with Motorola spec. The saved .lst file
+  the counts in the Motorola reference guide (Wookie's differ for a few instructions; WookieQuirks.md, W13). The saved .lst file
   keeps Wookie's format.
 - **Run speed** (Settings): full speed, or 1,000, 100, 10, or 2 instructions per second. At 100 per second or
   slower the List View follows the program; at 10 per second or slower the Last line explains each instruction.
@@ -334,8 +333,8 @@ Real-Time Interrupt) of the M68HC11 Reference Manual (M68HC11RM Rev. 6.1):
   (with DDRC = $F0, writing $60 and applying 1 to pins 0 and 1 reads back $63). A write to port A, C, or D stores only the bits that are
   outputs at the time of the write, as in Wookie. A pin switched from output to input keeps the level it had, as
   in Wookie (its input LED then shows that level until clicked): with DDRC = $0F, writing $F5 after $3C reads $35.
-- PIOC reads $03 after reset. With Wookie behavior, a write to PIOC can set STAF, which then reads back but requests
-  no interrupt (WookieQuirks.md, W22); with Motorola spec behavior, STAF is read-only.
+- PIOC reads $03 after reset. STAF is read-only. (In Wookie, a write to PIOC can set STAF, which then reads back but
+  requests no interrupt; WookieQuirks.md, W22.)
 - PORTCL reads the port C pins until an STRA edge has latched a value.
 - Strobe A: an active STRA edge (rising when PIOC EGA = 1, the reset value) copies the port C pins into PORTCL
   ($1005) and sets STAF. Reading PIOC while STAF = 1, then reading PORTCL, clears STAF. STAF with STAI = 1 requests
@@ -392,7 +391,7 @@ message and does not use the vector.
 
 - **Help tab**: "Using HC11Sim", a guide to the app (getting started, writing a program, addressing modes, assembler messages, Step,
   Back, Run, and Reset, breakpoints, the run-time errors, the panels, processor modes and the memory map, I/O,
-  interrupts, Wookie behavior and Motorola spec, the Number Converter, cycles and timing, files, shortcuts, and the
+  interrupts, the differences from Wookie, the Number Converter, cycles and timing, files, shortcuts, and the
   exercise checker); the assembler directives (ORG, EQU, FCB, FDB, FCC, RMB, BSZ, ZMB, FILL, END, OPT, PAGE, NAM, TTL,
   SPC); then every 68HC11 instruction with its operation, flag effects, and each addressing mode's syntax, opcode,
   bytes, and cycles; search by name or by words ("stack", "branch if", "directive"). All text is written for this
@@ -534,19 +533,27 @@ lists (`FCB 3, 9, 27`).
 
 Wookie 2.3.6 disagrees with the Motorola reference manual in a few places: some condition-code results (TAB, TBA,
 EOR, the right shifts, BCLR, SBC), DAA on values that are not BCD sums, ASR n,Y, some cycle counts, 16-bit reads of
-TCNT, its stack checks, and how it reads two kinds of source lines. The box next to the processor mode chooses:
+TCNT, the timer flags after reset, its stack checks, and how it reads two kinds of source lines. HC11Sim has two
+behaviors:
 
-- **Wookie behavior** (the default): the same results as Wookie, so a program gives the same answer in HC11Sim as in
-  Wookie.
-- **Motorola spec**: the results the Motorola manual gives.
+- **Motorola spec** (the default): the results the Motorola manual gives.
+- **Wookie behavior**: the same results as Wookie, so a program gives the same answer in HC11Sim as in Wookie.
+
+The app uses Motorola spec and does not offer the choice: the Behavior setting is hidden, and a Behavior saved by an
+earlier version is ignored. To offer it again in Settings, make `BehaviorChoiceVisible` in
+`src/HC11Sim.App/ViewModels/MainViewModel.cs` return true. On the command line, `--wookie` selects Wookie behavior.
+The Wookie golden tests run with Wookie behavior, and the quirk tests run each program with both.
 
 `WookieQuirks.md` lists every difference, and `wookie-tests/quirks` has a short program with notes for each one that
-shows it in Wookie. On the command line, `--spec` selects Motorola spec behavior.
+shows it in Wookie.
 
 ## Differences from Wookie
 
 Deliberate:
 
+- Where Wookie disagrees with the Motorola manual, HC11Sim follows the manual (see "Wookie behavior and Motorola
+  spec" and WookieQuirks.md). For example, MUL takes 10 cycles (Wookie: 11), TAB and TBA clear N and Z when the value
+  calls for it, and TFLG1 and TFLG2 are $00 after reset.
 - Variable Watch shows every element of an FCB or FDB table (up to 8 rows), one byte or one word per row. Wookie
   splits a list only where a comma is followed by a space, so `TABLE FCB 23,7,91,42,64` is one row holding $17, and
   `FCB 23, 7, 91` becomes 2-byte rows that combine separate bytes ($1707, $5B). RMB rows are the same as Wookie's.
@@ -560,9 +567,9 @@ Deliberate:
 - HC11Sim warns about expressions that Wookie evaluates silently in a surprising way (`3*4` is 3, `(2+3)*4` is 0,
   `0x1F` is 0) and about immediate or direct values that do not fit; in strict mode these are errors. It also warns
   about the other mistakes listed under "Help" above, and adds suggestions to Wookie's error messages.
-- Bit-instruction operands separated by commas (`BSET $10,$80`): with Wookie behavior HC11Sim produces Wookie's
-  bytes and a warning that shows how Wookie reads the line; with Motorola spec behavior or strict syntax they are an
-  error (WookieQuirks.md).
+- Bit-instruction operands separated by commas (`BSET $10,$80`) are an error, with a message that says to use
+  spaces. Wookie reads the line as an indexed instruction with a different mask. With Wookie behavior, HC11Sim
+  produces Wookie's bytes and a warning instead, unless strict syntax is on (WookieQuirks.md).
 - An illegal opcode takes the illegal opcode trap when the program sets its vector (see "Illegal opcodes"); Wookie
   ignores the vector. Without the vector, PC stays on the opcode; Wookie moves PC past it.
 - Messages Wookie does not have use HC11Sim's own wording.
@@ -570,10 +577,10 @@ Deliberate:
   as itself.
 - **Reset** reloads the program into memory (restoring FCB data the program may have changed) and resets the CPU.
 - **Where the program starts**: Reset sets PC from the reset vector at $FFFE-$FFFF, as the 68HC11 does at power-on
-  or reset. After Assemble, Motorola spec does the same; Wookie behavior sets PC to the first instruction in the source
-  (the first line that is not a directive such as ORG, FCB, or RMB), as Wookie does. Loading presets $FFFE to the
-  first instruction, so the two agree unless the program sets the reset vector itself (ORG $FFFE / FDB START). See
-  WookieQuirks.md. In Rug Warrior Bootstrap mode the program starts at $0000.
+  or reset, and so does Assemble. After Assemble, Wookie (and HC11Sim's Wookie behavior) sets PC to the first
+  instruction in the source (the first line that is not a directive such as ORG, FCB, or RMB). Loading presets $FFFE
+  to the first instruction, so the two agree unless the program sets the reset vector itself (ORG $FFFE / FDB START).
+  See WookieQuirks.md. In Rug Warrior Bootstrap mode the program starts at $0000.
 - In Briefcase mode, program bytes at unmapped addresses are not loaded, and the status bar says so.
 
 Wookie behavior not reproduced (rare cases):

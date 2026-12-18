@@ -4,10 +4,11 @@ using HC11Sim.Core.Cpu;
 using HC11Sim.Core.Simulation;
 
 // Developer tool. Most people use the HC11Sim app; checking programs against an exercise file is on its Check Exercise tab.
-// hc11 asm  <file.asm> [--strict] [--spec]            assemble; write <file>.lst and <file>.s19 next to the source
-// hc11 run  <file.asm> [--strict] [--briefcase] [--spec] [--max N] [--input C=03 ...] [--dump AAAA:N] [--used]
+// hc11 asm  <file.asm> [--strict] [--wookie]          assemble; write <file>.lst and <file>.s19 next to the source
+// hc11 run  <file.asm> [--strict] [--briefcase] [--wookie] [--max N] [--input C=03 ...] [--dump AAAA:N] [--used]
 //                                            assemble and run until STOP, an error, or N instructions
-// --spec: follow the Motorola documents instead of Wookie 2.3.6 where they disagree (WookieQuirks.md)
+// --wookie: give Wookie 2.3.6's results where Wookie and the Motorola documents disagree (WookieQuirks.md); without it,
+//           follow the Motorola documents. --spec (the default) is accepted and changes nothing.
 // --strict: strict Motorola syntax (official mnemonics only; no spaces inside an operand field)
 // hc11 difftest                              read test cases (JSON lines) on stdin, write results on stdout
 // hc11 labcases <exercises.json> <exercise id> <file.asm> <folder>   write the program once per test case of the exercise, with the
@@ -15,7 +16,7 @@ using HC11Sim.Core.Simulation;
 
 return args.Length == 0 ? Usage() : args[0] switch
 {
-    "asm" when args.Length >= 2 => Asm(args[1], args.Contains("--strict"), args.Contains("--spec")),
+    "asm" when args.Length >= 2 => Asm(args[1], args.Contains("--strict"), args.Contains("--wookie")),
     "run" when args.Length >= 2 => Run(args[1], args.Skip(2).ToArray()),
     "difftest" => DiffTest(),
     "labcases" when args.Length == 5 => ExerciseCases(args[1], args[2], args[3], args[4]),
@@ -24,8 +25,8 @@ return args.Length == 0 ? Usage() : args[0] switch
 
 static int Usage()
 {
-    Console.Error.WriteLine("usage: hc11 asm <file.asm> [--strict]\n" +
-                            "       hc11 run <file.asm> [--strict] [--briefcase] [--spec] [--max N] [--input C=03 ...] [--dump AAAA:N] [--used]\n" +
+    Console.Error.WriteLine("usage: hc11 asm <file.asm> [--strict] [--wookie]\n" +
+                            "       hc11 run <file.asm> [--strict] [--briefcase] [--wookie] [--max N] [--input C=03 ...] [--dump AAAA:N] [--used]\n" +
                             "       hc11 difftest");
     return 2;
 }
@@ -45,9 +46,9 @@ static int ExerciseCases(string exerciseFile, string exerciseId, string path, st
     return 0;
 }
 
-static int Asm(string path, bool strict, bool spec)
+static int Asm(string path, bool strict, bool wookie)
 {
-    var result = new Hc11Assembler { Strict = strict, Behavior = spec ? HC11Sim.Core.Behavior.Specification : HC11Sim.Core.Behavior.Wookie }.Assemble(File.ReadAllText(path));
+    var result = new Hc11Assembler { Strict = strict, Behavior = wookie ? HC11Sim.Core.Behavior.Wookie : HC11Sim.Core.Behavior.Specification }.Assemble(File.ReadAllText(path));
     string stem = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, Path.GetFileNameWithoutExtension(path));
     File.WriteAllText(stem + ".lst", ListingWriter.Write(result, Path.GetFileName(path)));
     if (result.Success) File.WriteAllText(stem + ".s19", S19Writer.Write(result));
@@ -59,7 +60,7 @@ static int Asm(string path, bool strict, bool spec)
 
 static int Run(string path, string[] opts)
 {
-    var result = new Hc11Assembler { Strict = opts.Contains("--strict"), Behavior = opts.Contains("--spec") ? HC11Sim.Core.Behavior.Specification : HC11Sim.Core.Behavior.Wookie }.Assemble(File.ReadAllText(path));
+    var result = new Hc11Assembler { Strict = opts.Contains("--strict"), Behavior = opts.Contains("--wookie") ? HC11Sim.Core.Behavior.Wookie : HC11Sim.Core.Behavior.Specification }.Assemble(File.ReadAllText(path));
     foreach (var m in result.Messages)
         Console.WriteLine($"{path}:{m.LineNumber}: {(m.Kind == MessageKind.Error ? "error" : "warning")}: {m.Text}");
     if (!result.Success) { Console.WriteLine("DID NOT ASSEMBLE"); return 1; }
@@ -67,7 +68,7 @@ static int Run(string path, string[] opts)
     var sim = new Simulator();
 
     if (opts.Contains("--briefcase")) sim.Mode = ProcessorMode.Briefcase;
-    if (opts.Contains("--spec")) sim.Behavior = HC11Sim.Core.Behavior.Specification;
+    if (opts.Contains("--wookie")) sim.Behavior = HC11Sim.Core.Behavior.Wookie;
     int max = 10_000_000;
     int i = Array.IndexOf(opts, "--max");
     if (i >= 0 && i + 1 < opts.Length) max = int.Parse(opts[i + 1]);

@@ -276,7 +276,7 @@ public sealed class IoPorts
     /// than at it (measured with TCNT over 48 interrupts; wookie-tests/quirks/W15), starts the timer flags at nonzero
     /// values (W17), and lets a write to PIOC set STAF (W22).
     /// </summary>
-    public bool WookieBehavior { get; set; } = true;
+    public bool WookieBehavior { get; set; }
 
     /// <summary>The real-time interrupt period in E cycles: 2^13 times 1, 2, 4, or 8 (PACTL RTR1-RTR0).</summary>
     private int RtiPeriod => 8192 << (regs[PACTL] & 3);

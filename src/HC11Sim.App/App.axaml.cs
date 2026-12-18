@@ -77,7 +77,8 @@ public sealed class SimulatorApp : Application
     private static void ApplySettings(MainViewModel vm)
     {
         if (Settings.ModeIndex >= 0 && Settings.ModeIndex < vm.Modes.Length) vm.ModeIndex = Settings.ModeIndex;
-        if (Settings.BehaviorIndex >= 0 && Settings.BehaviorIndex < vm.Behaviors.Length) vm.BehaviorIndex = Settings.BehaviorIndex;
+        if (vm.BehaviorChoiceVisible && Settings.BehaviorIndex >= 0 && Settings.BehaviorIndex < vm.Behaviors.Length)
+            vm.BehaviorIndex = Settings.BehaviorIndex;
         vm.StrictSyntax = Settings.StrictSyntax;
         if (Settings.CodeFontSize is >= 8 and <= 40) vm.CodeFontSize = Settings.CodeFontSize;
         vm.ShowWhitespace = Settings.ShowWhitespace;

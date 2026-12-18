@@ -20,7 +20,7 @@ public sealed class AppSettings
     public double? WindowHeight { get; set; }
     public bool WindowMaximized { get; set; }
     public int ModeIndex { get; set; }
-    public int BehaviorIndex { get; set; }
+    public int BehaviorIndex { get; set; } = (int)HC11Sim.Core.Behavior.Specification;
     public bool StrictSyntax { get; set; }
     public double CodeFontSize { get; set; } = 14;
     public bool ShowWhitespace { get; set; }

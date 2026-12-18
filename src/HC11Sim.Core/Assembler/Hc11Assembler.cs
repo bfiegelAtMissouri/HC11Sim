@@ -46,10 +46,10 @@ public sealed class Hc11Assembler
     public bool Strict { get; init; }
 
     /// <summary>
-    /// Wookie (the default): where Wookie 2.3.6 reads a line differently than the Motorola syntax intends, produce
-    /// Wookie's bytes and a warning. Specification: report those lines as errors (WookieQuirks.md, "Assembler").
+    /// Specification (the default): report as errors the lines Wookie 2.3.6 reads differently than the Motorola
+    /// syntax intends. Wookie: produce Wookie's bytes and a warning for them (WookieQuirks.md, "Assembler").
     /// </summary>
-    public Behavior Behavior { get; init; } = Behavior.Wookie;
+    public Behavior Behavior { get; init; } = Behavior.Specification;
 
     private readonly Dictionary<string, int> symbols = new(StringComparer.Ordinal);
     private readonly HashSet<int> forwardRefLines = new();

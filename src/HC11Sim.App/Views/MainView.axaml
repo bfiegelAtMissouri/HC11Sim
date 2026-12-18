@@ -279,7 +279,7 @@
                 <TextBlock Classes="header" TextWrapping="Wrap" VerticalAlignment="Center"
                            Text="Double-click (or double-tap) an instruction to set or delete a breakpoint, or an error or warning to show its line in Source." />
                 <CheckBox Grid.Column="1" Content="Cycles" IsChecked="{Binding ShowCycles}" Margin="8,0,0,0"
-                          ToolTip.Tip="Show each instruction's E-clock cycles after its bytes (4~). With Wookie behavior, Wookie's counts (WookieQuirks.md, W13). At 2 MHz, one cycle is 0.5 µs." />
+                          ToolTip.Tip="Show each instruction's E-clock cycles after its bytes (4~). At 2 MHz, one cycle is 0.5 µs." />
               </Grid>
               <Border DockPanel.Dock="Bottom" Padding="6,4" IsVisible="{Binding NextInstructionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                       BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,1,0,0">
@@ -1040,9 +1040,12 @@
           <ComboBox ItemsSource="{Binding RunSpeeds}" SelectedIndex="{Binding RunSpeedIndex}" MinWidth="200" />
           <TextBlock Classes="header" TextWrapping="Wrap" Text="At 100 per second or slower the List View follows the program; at 10 per second or slower the Last line explains each instruction." />
 
-          <TextBlock Text="Behavior" FontWeight="SemiBold" Margin="0,6,0,0" />
-          <ComboBox ItemsSource="{Binding Behaviors}" SelectedIndex="{Binding BehaviorIndex}" MinWidth="200" />
-          <TextBlock Classes="header" TextWrapping="Wrap" Text="Wookie behavior (default): the same results as Wookie 2.3.6, including the places where Wookie differs from the Motorola manual (some flags, DAA, cycle counts, the stack checks, where the program starts after Assemble). Motorola spec: follow the Motorola M68HC11 reference manual instead." />
+          <!-- Hidden while MainViewModel.BehaviorChoiceVisible is false: HC11Sim then follows the Motorola manual. -->
+          <StackPanel Spacing="10" IsVisible="{Binding BehaviorChoiceVisible}">
+            <TextBlock Text="Behavior" FontWeight="SemiBold" Margin="0,6,0,0" />
+            <ComboBox ItemsSource="{Binding Behaviors}" SelectedIndex="{Binding BehaviorIndex}" MinWidth="200" />
+            <TextBlock Classes="header" TextWrapping="Wrap" Text="Motorola spec (default): follow the Motorola M68HC11 reference manual. Wookie behavior: the same results as Wookie 2.3.6, including the places where Wookie differs from the Motorola manual (some flags, DAA, cycle counts, the stack checks, where the program starts after Assemble)." />
+          </StackPanel>
 
           <CheckBox Content="Strict Motorola syntax" IsChecked="{Binding StrictSyntax}" Margin="0,6,0,0" />
           <TextBlock Classes="header" TextWrapping="Wrap" Text="Off (default): also accept alternate mnemonics (CMPD, LDA, STA, ...) and spaces after commas in FCB lists. On: only official Motorola mnemonics (CMPD, LDA, STA, ... are errors) and no spaces inside an operand field (FCB 0, 1 is an error)." />

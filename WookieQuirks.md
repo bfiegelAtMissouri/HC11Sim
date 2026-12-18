@@ -1,12 +1,12 @@
 # Where Wookie 2.3.6 differs from the Motorola documentation
 
-HC11Sim has two behaviors, chosen in Settings (Behavior) or with `--spec` on the
-command line:
+HC11Sim has two behaviors. The app uses Motorola spec; its Behavior setting is hidden (README, "Wookie behavior and
+Motorola spec"). On the command line, `--wookie` selects Wookie behavior.
 
 | Behavior | What it does |
 |:--|:--|
-| **Wookie behavior** (the default) | Gives the same results as Wookie 2.3.6, including every difference listed below, so a program gives the same registers, memory, flags, cycle counts, and errors in HC11Sim as in Wookie |
-| **Motorola spec** | Follows the Motorola documents: the *M68HC11 Reference Manual* (M68HC11RM Rev. 6.1) and the *M68HC11E Series Programming Reference Guide* (M68HC11ERG Rev. 2.1) |
+| **Motorola spec** (the default) | Follows the Motorola documents: the *M68HC11 Reference Manual* (M68HC11RM Rev. 6.1) and the *M68HC11E Series Programming Reference Guide* (M68HC11ERG Rev. 2.1) |
+| **Wookie behavior** | Gives the same results as Wookie 2.3.6, including every difference listed below, so a program gives the same registers, memory, flags, cycle counts, and errors in HC11Sim as in Wookie |
 
 Every difference below was found by running test programs in Wookie 2.3.6 and comparing the results with the Motorola
 documents. Each one has a small program in `wookie-tests/quirks` with notes on what the manual says, what Wookie does,

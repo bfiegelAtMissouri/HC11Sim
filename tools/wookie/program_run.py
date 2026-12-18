@@ -10,7 +10,7 @@ src = sys.argv[1]
 mode = sys.argv[2] if len(sys.argv) > 2 else "FullMemory"
 seconds = float(sys.argv[3]) if len(sys.argv) > 3 else 8
 name = os.path.splitext(os.path.basename(src))[0]
-out = subprocess.run([CLI, "run", src, "--used"] + (["--briefcase"] if mode == "Briefcase" else []), capture_output=True, text=True).stdout
+out = subprocess.run([CLI, "run", src, "--used", "--wookie"] + (["--briefcase"] if mode == "Briefcase" else []), capture_output=True, text=True).stdout
 ranges = [tuple(int(x, 16) for x in m) for m in re.findall(r"used ([0-9A-F]{4})-([0-9A-F]{4})", out)]
 # merge into 16-byte-aligned blocks
 blocks = []

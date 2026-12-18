@@ -12,9 +12,9 @@ namespace HC11Sim.Core;
 /// </remarks>
 public enum Behavior
 {
-    /// <summary>Same results as Wookie 2.3.6, including where Wookie disagrees with the Motorola documents (the default).</summary>
+    /// <summary>Same results as Wookie 2.3.6, including where Wookie disagrees with the Motorola documents.</summary>
     Wookie,
 
-    /// <summary>The 68HC11 as the Motorola reference manual and programming reference guide describe it.</summary>
+    /// <summary>The 68HC11 as the Motorola reference manual and programming reference guide describe it (the default).</summary>
     Specification,
 }

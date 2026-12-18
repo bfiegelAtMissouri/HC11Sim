@@ -16,6 +16,9 @@ public class FeatureTests
     [Fact(DisplayName = "Help: the Licenses topic holds the MIT License and the third-party licenses")]
     public void LicensesTopic() => FeatureTestBodies.LicensesTopic();
 
+    [Fact(DisplayName = "Behavior: Motorola spec is the default; Wookie behavior only when asked for")]
+    public void SpecificationIsDefault() => FeatureTestBodies.SpecificationIsDefault();
+
     [Fact(DisplayName = "Simulator: start address: first instruction after Assemble (Wookie behavior), reset vector after Reset or with Motorola spec")]
     public void ResetVectorStart() => FeatureTestBodies.ResetVectorStart();
 

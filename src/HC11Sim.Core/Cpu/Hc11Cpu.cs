@@ -54,8 +54,8 @@ public sealed class Hc11Cpu
     /// <summary>Registers are stacked by WAI and the CPU is waiting for an interrupt.</summary>
     public bool Waiting;
 
-    /// <summary>Follow Wookie 2.3.6 (the default) or the Motorola documents where they disagree (WookieQuirks.md).</summary>
-    public Behavior Behavior { get; set; } = Behavior.Wookie;
+    /// <summary>Follow the Motorola documents (the default) or Wookie 2.3.6 where they disagree (WookieQuirks.md).</summary>
+    public Behavior Behavior { get; set; } = Behavior.Specification;
 
     private bool WookieMode => Behavior == Behavior.Wookie;
 

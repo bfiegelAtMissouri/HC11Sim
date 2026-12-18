@@ -109,11 +109,46 @@ static class FeatureTestBodies
         Check(topic.Text.Contains("Bitstream Vera"), "the DejaVu fonts' license");
     }
 
+    /// <summary>The simulator, ports, and assembler follow the Motorola documents unless Wookie behavior is chosen.</summary>
+    public static void SpecificationIsDefault()
+    {
+        Eq(Behavior.Specification, new Simulator().Behavior, "Simulator default");
+        Eq(Behavior.Specification, new Hc11Assembler().Behavior, "assembler default");
+        Check(!new IoPorts().WookieBehavior, "ports default to the Motorola rules");
+
+        const string program = "\tORG $C000\n\tLDAA #$10\n\tLDAB #$80\n\tMUL\n\tTBA\n\tSTOP\n";
+        long MulCycles(Simulator s)
+        {
+            s.Load(AsmOk(program));
+            s.Step(); s.Step();
+            long before = s.Cpu.Cycles;
+            s.Step();
+            return s.Cpu.Cycles - before;
+        }
+        var sim = new Simulator();
+        Eq(0L + 10, MulCycles(sim), "MUL cycles by default (Motorola guide)");
+        sim.Step();                                         // TBA copies $00 (B after MUL): the Motorola rule clears N
+        Check((sim.Cpu.CCR & 0x08) == 0, "TBA clears N by default");
+        Check(!Asm("\tORG $C000\n\tBSET\t$10,$80\n").Success, "BSET $10,$80 is an error by default");
+
+        Eq(0L + 11, MulCycles(new Simulator { Behavior = Behavior.Wookie }), "MUL cycles with Wookie behavior");
+
+        // TFLG1 ($1023): $00 after reset (Motorola); Wookie starts it at $6F (wookie-tests/quirks/W17).
+        byte Tflg1(Simulator s)
+        {
+            s.Load(AsmOk("\tORG $C000\n\tLDAA $1023\n\tSTOP\n"));
+            s.Step();
+            return s.Cpu.A;
+        }
+        Eq((byte)0x00, Tflg1(new Simulator()), "TFLG1 by default");
+        Eq((byte)0x6F, Tflg1(new Simulator { Behavior = Behavior.Wookie }), "TFLG1 with Wookie behavior");
+    }
+
     public static void ResetVectorStart()
     {
         // Checked in Wookie 2.3.6, Full Memory: PC = $C000 after Assemble, $D000 after Reset.
         var r = AsmOk("\tORG\t$FFFE\n\tFCB\t$D0,$00\n\tORG\t$C000\n\tLDAA\t#1\n\tSTOP\n\tEND");
-        var sim = new Simulator();
+        var sim = new Simulator { Behavior = Behavior.Wookie };
         sim.Load(r);
         Eq((ushort)0xC000, sim.Cpu.PC, "after Assemble: the first instruction");
         sim.Load(r, isReset: true);
@@ -255,14 +290,15 @@ static class FeatureTestBodies
         Check(!Spec("\tORG $C000\n\tBSET\t$10,X,$01\n").Success, "BSET $10,X,$01 rejected (spec)");
         Check(!Spec("\tORG $C000\nL\tBRCLR\t$10,$01,L\n").Success, "BRCLR $10,$01,L rejected (spec)");
         // Wookie behavior: Wookie's bytes and a warning (wookie-tests/quirks/W20).
-        var w = Asm("\tORG $C000\n\tBSET\t$10,$80\n\tBSET\t$10,X,$01\n\tBSET\t$10,Y $01\n\tBCLR\t$20,%101\n");
+        AssemblyResult Wookie(string src) => new Hc11Assembler { Behavior = Behavior.Wookie }.Assemble(src);
+        var w = Wookie("\tORG $C000\n\tBSET\t$10,$80\n\tBSET\t$10,X,$01\n\tBSET\t$10,Y $01\n\tBCLR\t$20,%101\n");
         Check(w.Success, "Wookie behavior assembles BSET $10,$80");
         Eq("1C 10 50", Hex(w.Lines[1].Bytes), "BSET $10,$80 as Wookie reads it");
         Eq("1C 10 00", Hex(w.Lines[2].Bytes), "BSET $10,X,$01 as Wookie reads it");
         Eq("18 1C 10 01", Hex(w.Lines[3].Bytes), "BSET $10,Y $01");
         Eq("1D 20 65", Hex(w.Lines[4].Bytes), "BCLR $20,%101 as Wookie reads it");
         Check(w.Lines[1].Messages.Any(m => m.Kind == MessageKind.Warning), "warning on BSET $10,$80");
-        Check(!Asm("\tORG $C000\nL\tBRCLR\t$10,$01,L\n").Success, "BRCLR $10,$01,L has no branch target in Wookie");
+        Check(!Wookie("\tORG $C000\nL\tBRCLR\t$10,$01,L\n").Success, "BRCLR $10,$01,L has no branch target in Wookie");
     }
 
     public static void AssemblerErrors()
@@ -329,7 +365,7 @@ static class FeatureTestBodies
     /// <summary>The "Last:" explanation of the instruction that just ran.</summary>
     public static void StepExplanations()
     {
-        var sim = new Simulator();
+        var sim = new Simulator { Behavior = Behavior.Wookie };
         sim.Load(AsmOk("\tORG $B000\nV\tFCB $7F,$80\n\tORG $C000\n\tLDAA V\n\tCMPA V+1\n\tBHS SKIP\n\tADDA #1\nSKIP\tBNE DONE\n" +
                        "\tNOP\nDONE\tLDAB #1\n\tLDAA #$80\n\tTBA\n\tSTOP\n"));
         string Next(string? writtenAs = null)

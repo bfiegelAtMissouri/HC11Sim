@@ -46,7 +46,7 @@ def main(names):
         subprocess.run(["cp", src, f"{HC}/{stem}.asm"])
         for ext in ("lst", "s19"):
             if os.path.exists(f"{HC}/{stem}.{ext}"): os.remove(f"{HC}/{stem}.{ext}")
-        r = subprocess.run([CLI, "asm", f"{HC}/{stem}.asm"], capture_output=True, text=True)
+        r = subprocess.run([CLI, "asm", f"{HC}/{stem}.asm", "--wookie"], capture_output=True, text=True)
         if "Unhandled exception" in r.stderr:
             print(f"{stem}: HC11Sim CRASHED\n{r.stderr[:600]}")
             continue

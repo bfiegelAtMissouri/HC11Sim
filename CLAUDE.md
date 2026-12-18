@@ -14,7 +14,7 @@ does. RELEASING.md describes the release workflow. Read the relevant section bef
 - Tests: `dotnet test --project tests/HC11Sim.Tests` (about 295 tests; all must pass).
 - Desktop app: `dotnet run --project src/HC11Sim.Desktop -- path/to/file.asm`.
 - Command line: `dotnet run --project src/HC11Sim.Cli -- asm file.asm` (writes .lst and .s19),
-  `-- run file.asm`; `--strict` and `--spec` select strict syntax and Motorola spec behavior.
+  `-- run file.asm`; `--strict` and `--wookie` select strict syntax and Wookie behavior.
 - Browser: `dotnet workload install wasm-tools` once, then
   `dotnet publish src/HC11Sim.Browser -c Release -o out/browser`; serve `out/browser/wwwroot` over HTTP.
 - `dotnet publish` of Desktop, Android, or Browser runs the whole test suite first (Directory.Build.targets);
@@ -38,8 +38,10 @@ does. RELEASING.md describes the release workflow. Read the relevant section bef
 
 ## How behavior is decided
 
-1. Match Wookie 2.3.6 unless a difference is deliberate. The Behavior setting chooses between "Wookie behavior"
-   (default) and "Motorola spec" for results where Wookie disagrees with the Motorola manual.
+1. Match Wookie 2.3.6 unless a difference is deliberate. Where Wookie disagrees with the Motorola manual, the
+   default ("Motorola spec") follows the manual; "Wookie behavior" reproduces Wookie. The app hides the Behavior
+   setting (`MainViewModel.BehaviorChoiceVisible`), so it always uses Motorola spec; the command line takes
+   `--wookie`, and the Wookie golden tests use Wookie behavior.
 2. When Wookie's behavior is unknown, check it in Wookie rather than guessing: write a small test program, run it in
    Wookie (Windows, or Wine with the scripts in `tools/wookie`), and record the result in `Golden/` or
    `wookie-tests/`. If Wookie cannot be run, say so and ask; do not assume.

@@ -53,7 +53,7 @@ public static class AppGuide
             "-128 to +127 bytes. For a farther target, branch the other way around a JMP.\n" +
             "• Bit instructions (BSET, BCLR, BRSET, BRCLR): direct or indexed, followed by a mask, separated by spaces: " +
             "BSET $10 $80 sets bit 7 of $0010; BSET 2,X $01 sets bit 0 of X+2; BRSET $10 $80 HERE branches to HERE if bit 7 " +
-            "is 1. Commas instead of spaces are read differently by Wookie (the assembler warns).\n" +
+            "is 1. A comma before the mask (BSET $10,$80) is an error; Wookie reads such a line differently.\n" +
             "With Cycles checked, the List View shows each instruction's cycles, and the Last line shows the address an " +
             "instruction read from."),
 
@@ -79,8 +79,8 @@ public static class AppGuide
             "each instruction as it runs.\n" +
             "Reset reloads the program into memory (restoring data the program changed) and sets PC from the reset vector " +
             "($FFFE-$FFFF), as the 68HC11 does. Assemble puts the first instruction's address in $FFFE unless the program " +
-            "sets it (ORG $FFFE / FDB START). After Assemble, Motorola spec also starts at the reset vector; Wookie " +
-            "behavior starts at the first instruction, as Wookie does. After " +
+            "sets it (ORG $FFFE / FDB START). After Assemble, the program also starts at the reset vector; Wookie starts " +
+            "at the first instruction, which is the same address unless the program sets $FFFE itself. After " +
             "STOP, Reset is the way to run the program again."),
 
         new("The Last and Next lines",
@@ -88,8 +88,7 @@ public static class AppGuide
             "After each Step, Last says what the instruction just did and why the condition codes came out as they did, " +
             "for example: \"CMPA: A − M = $7F − $80 = $FF ... signed 127 − (−128) = 255, outside −128 to 127. N = 1 (bit 7 " +
             "of $FF), Z = 0 (the values differ), V = 1 (signed overflow), C = 1 (borrow).\" For a branch, it says which " +
-            "flags the branch tests and why it was or was not taken. With Wookie behavior, where a flag differs from the " +
-            "Motorola rule, it says so."),
+            "flags the branch tests and why it was or was not taken."),
 
         new("Breakpoints",
             "An instruction breakpoint stops Run after that instruction: double-click (or double-tap) the instruction in the " +
@@ -160,14 +159,17 @@ public static class AppGuide
             "The timer, the real-time interrupt, the output compares, and input captures request their interrupts when " +
             "enabled in TMSK1 or TMSK2; clear a flag by writing 1 to it in TFLG1 or TFLG2."),
 
-        new("Wookie behavior and Motorola spec",
-            "The behavior list (Settings) chooses whose rules HC11Sim follows:\n" +
-            "• Wookie behavior (the default) gives the same results as Wookie 2.3.6, including the places where Wookie " +
-            "differs from the Motorola manual: some flags (for example TAB and TBA never clear N or Z, ASR always clears V), " +
-            "some cycle counts, and the timer flags at the start.\n" +
-            "• Motorola spec follows the M68HC11 Reference Manual.\n" +
-            "Most programs give the same results in both. Use Wookie behavior to check a program the way Wookie will; use " +
-            "Motorola spec to see what the real 68HC11 does. The Last line says when a flag differs."),
+        new("Differences from Wookie",
+            "HC11Sim follows the Motorola M68HC11 Reference Manual. Wookie 2.3.6 differs from the manual in a few places, " +
+            "so a program that depends on one of them can give a different result in Wookie:\n" +
+            "• Some flags: in Wookie, TAB, TBA, and most forms of EOR never clear N (TAB and TBA never clear Z either), ASR always " +
+            "clears V, the V flag of LSR and ROR is different, and BCLR leaves V unchanged.\n" +
+            "• SBC with M = $FF and C = 1, DAA on a value that is not the sum of two BCD numbers, and ASR n,Y.\n" +
+            "• Some cycle counts: for example, MUL takes 10 cycles; Wookie counts 11.\n" +
+            "• The timer flags (TFLG1 and TFLG2) are $00 after reset; in Wookie they start with other values.\n" +
+            "• Commas between bit-instruction operands (BSET $10,$80) are an error; Wookie reads them as an indexed " +
+            "instruction with a different mask.\n" +
+            "Most programs give the same results in both."),
 
         new("Number Converter",
             "The Number Converter panel shows a number in every form: hex, unsigned decimal, signed decimal (8-bit and " +
@@ -176,9 +178,9 @@ public static class AppGuide
             "byte, a larger one as a 16-bit word."),
 
         new("Cycles and timing",
-            "Cycles (under the List View) shows each instruction's E-clock cycles after its bytes, for example 4~. With " +
-            "Wookie behavior these are Wookie's counts, which differ from the manual for a few instructions (WookieQuirks.md, " +
-            "W13). The status bar counts the instructions and cycles since Reset. At the EVB's 2 MHz E clock, one cycle is " +
+            "Cycles (under the List View) shows each instruction's E-clock cycles after its bytes, for example 4~, as the " +
+            "Motorola reference guide gives them (Wookie's counts differ for a few instructions; see Differences from " +
+            "Wookie). The status bar counts the instructions and cycles since Reset. At the EVB's 2 MHz E clock, one cycle is " +
             "0.5 µs, so a loop body of 6 cycles run 1,000 times takes about 3 ms."),
 
         new("Files",
@@ -188,8 +190,8 @@ public static class AppGuide
             "asks first. HC11Sim remembers the window, the Settings choices, the order of the panels and which are expanded, and the recent files between runs."),
 
         new("Settings and panels",
-            "Settings (toolbar) holds the choices that are usually set once: the processor mode, the Run speed, Wookie " +
-            "behavior or Motorola spec, strict Motorola syntax, the code text size (also F1 and F2), the tab width, and Show tabs. The " +
+            "Settings (toolbar) holds the choices that are usually set once: the processor mode, the Run speed, " +
+            "strict Motorola syntax, the code text size (also F1 and F2), the tab width, and Show tabs. The " +
             "CPU panel's title shows the processor mode. The window is columns of panels; the Program panel holds Source, " +
             "List View, Help, and Check Exercise. A panel collapses or expands when its title is clicked. In the title, " +
             "▲ and ▼ move the panel up or down, and ◀ and ▶ move it to the next column; past the outermost column a new " +

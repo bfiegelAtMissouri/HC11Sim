@@ -100,7 +100,7 @@ public sealed class Simulator : IBus
         Ports.ExpandedMode = Memory.Mode != ProcessorMode.Briefcase;
     }
 
-    /// <summary>Follow Wookie 2.3.6 (the default) or the Motorola documents where they disagree.</summary>
+    /// <summary>Follow the Motorola documents (the default) or Wookie 2.3.6 where they disagree.</summary>
     public Behavior Behavior
     {
         get => Cpu.Behavior;
